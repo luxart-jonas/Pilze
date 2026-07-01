@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a2e1a">
+<title>PilzApp</title>
+<style>
+  :root {
+    --bg:        #f5f2ec;
+    --bg2:       #edeae2;
+    --card:      #ffffff;
+    --border:    #d8d4ca;
+    --text:      #1c1c1a;
+    --muted:     #7a7870;
+    --accent:    #3d6b3d;
+    --accent2:   #5a9a5a;
+    --warn:      #b85c00;
+    --danger:    #c0392b;
+    --danger-bg: #fdf0ee;
+    --success:   #2d6a2d;
+    --radius:    12px;
+    --radius-sm: 8px;
+    --font:      -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* NAV */
+  .nav {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center;
+    padding: 0 16px;
+    height: 56px;
+    gap: 12px;
+  }
+  .nav-title {
+    font-size: 18px; font-weight: 700;
+    color: var(--accent); letter-spacing: -0.5px; flex: 1;
+  }
+  .nav-icon { font-size: 22px; cursor: pointer; background: none; border: none; padding: 6px; }
+
+  /* SCREENS */
+  .screen { display: none; padding: 16px; }
+  .screen.active { display: block; }
+
+  /* BOTTOM TAB BAR */
+  .tabbar {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding-bottom: env(safe-area-inset-bottom, 8px);
+  }
+  .tab {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 10px 0 8px;
+    cursor: pointer; border: none; background: none;
+    color: var(--muted); font-size: 11px; gap: 3px;
+    transition: color 0.15s;
+  }
+  .tab.active { color: var(--accent); }
+  .tab-icon { font-size: 22px; line-height: 1; }
+
+  /* MAIN CONTENT PADDING for tabbar */
+  .screen { padding-bottom: 90px; }
+
+  /* CARDS */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .card-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .card-sub { font-size: 13px; color: var(--muted); }
+
+  /* FUND CARD */
+  .fund-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+    display: flex;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .fund-card:hover { border-color: var(--accent2); }
+  .fund-thumb {
+    width: 88px; min-height: 88px;
+    background: var(--bg2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px; flex-shrink: 0;
+  }
+  .fund-info { padding: 12px; flex: 1; }
+  .fund-name { font-size: 15px; font-weight: 600; }
+  .fund-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .fund-status { margin-top: 8px; }
+  .status-pill {
+    display: inline-block;
+    font-size: 11px; font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .pill-done { background: #e8f5e8; color: var(--success); }
+  .pill-open { background: #fff3e0; color: var(--warn); }
+  .pill-danger { background: var(--danger-bg); color: var(--danger); }
+
+  /* RISIKOAMPEL */
+  .risiko-dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%; margin-right: 5px;
+    vertical-align: middle;
+  }
+  .dot-green { background: var(--success); }
+  .dot-amber { background: var(--warn); }
+  .dot-red   { background: var(--danger); }
+
+  /* SECTION HEADER */
+  .section-head {
+    font-size: 12px; font-weight: 600;
+    color: var(--muted); letter-spacing: 0.6px;
+    text-transform: uppercase;
+    margin: 20px 0 10px;
+  }
+
+  /* FAB */
+  .fab {
+    position: fixed;
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px) + 16px);
+    right: 16px;
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    border: none; cursor: pointer;
+    font-size: 28px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 16px rgba(61,107,61,0.35);
+    transition: background 0.15s, transform 0.1s;
+    z-index: 99;
+  }
+  .fab:hover { background: var(--accent2); }
+  .fab:active { transform: scale(0.95); }
+
+  /* FOTO FLOW */
+  .foto-step { display: none; }
+  .foto-step.active { display: block; }
+
+  .foto-guide {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .foto-preview {
+    width: 100%; aspect-ratio: 4/3;
+    background: var(--bg2);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 8px; font-size: 13px; color: var(--muted);
+    position: relative;
+  }
+  .foto-preview .big-icon { font-size: 56px; }
+  .foto-preview.has-photo { background: #000; }
+  .foto-preview img { width: 100%; height: 100%; object-fit: cover; }
+  .foto-caption {
+    padding: 14px 16px;
+  }
+  .foto-caption h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .foto-caption p  { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .foto-caption .warum {
+    margin-top: 10px;
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--muted);
+    border-left: 3px solid var(--accent2);
+  }
+  .foto-caption .warum b { color: var(--accent); font-weight: 600; }
+
+  .btn {
+    display: block; width: 100%;
+    padding: 14px; border-radius: var(--radius-sm);
+    font-size: 15px; font-weight: 600;
+    border: none; cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    text-align: center;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-secondary {
+    background: var(--card);
+    color: var(--accent);
+    border: 1.5px solid var(--accent);
+    margin-top: 10px;
+  }
+  .btn-ghost {
+    background: transparent; color: var(--muted);
+    font-size: 13px; padding: 10px;
+    margin-top: 6px;
+  }
+  .btn-danger { background: var(--danger); color: #fff; }
+
+  /* PROGRESS BAR */
+  .progress-wrap { margin-bottom: 16px; }
+  .progress-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .progress-bar { background: var(--bg2); border-radius: 4px; height: 5px; }
+  .progress-fill { height: 5px; border-radius: 4px; background: var(--accent); transition: width 0.3s; }
+
+  /* HABITAT CHIPS */
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .chip {
+    padding: 8px 14px; border-radius: 20px;
+    font-size: 13px; font-weight: 500;
+    border: 1.5px solid var(--border);
+    background: var(--card); color: var(--text);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .chip.selected { border-color: var(--accent); background: #e8f5e8; color: var(--accent); }
+
+  /* INFO BANNER */
+  .info-banner {
+    background: #e8f5e8; border: 1px solid #b8d8b8;
+    border-radius: var(--radius-sm);
+    padding: 12px 14px; font-size: 13px;
+    color: var(--success); margin-bottom: 14px;
+    line-height: 1.5;
+  }
+  .warn-banner {
+    background: var(--danger-bg); border: 1px solid #f0c0b8;
+    border-radius: var(--radius-sm);
+    padding: 12px 14px; font-size: 13px;
+    color: var(--danger); margin-bottom: 14px;
+    line-height: 1.5;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed;
+    inset: 0; background: rgba(0,0,0,0.5);
+    z-index: 200; align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border-radius: var(--radius) var(--radius) 0 0;
+    width: 100%; max-width: 480px;
+    padding: 20px;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-handle {
+    width: 40px; height: 4px; border-radius: 2px;
+    background: var(--border); margin: 0 auto 16px;
+  }
+  .modal h2 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .modal p { font-size: 14px; color: var(--muted); line-height: 1.6; margin-bottom: 14px; }
+
+  /* LEER-ZUSTAND */
+  .empty {
+    text-align: center; padding: 48px 24px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 56px; margin-bottom: 14px; }
+  .empty h3 { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .empty p { font-size: 14px; line-height: 1.6; }
+
+  /* ANALYSE ERGEBNIS */
+  .result-card {
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+  }
+  .result-header {
+    padding: 14px 16px;
+    background: var(--accent);
+    color: #fff;
+  }
+  .result-name { font-size: 20px; font-weight: 700; }
+  .result-latin { font-size: 13px; opacity: 0.8; margin-top: 2px; }
+  .result-prob { font-size: 28px; font-weight: 800; margin-top: 6px; }
+  .result-body { padding: 14px 16px; background: var(--card); }
+  .result-row { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; font-size: 13px; }
+  .result-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .doppelgaenger {
+    background: var(--danger-bg);
+    border: 1px solid #f0c0b8;
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    margin-top: 10px;
+  }
+  .doppelgaenger h4 { font-size: 13px; font-weight: 700; color: var(--danger); margin-bottom: 6px; }
+  .doppelgaenger p  { font-size: 12px; color: #8b3a2a; line-height: 1.5; }
+
+  /* HIDDEN FILE INPUT */
+  #file-input { display: none; }
+
+  /* LOADING SPINNER */
+  .spinner {
+    display: none; text-align: center; padding: 32px;
+    color: var(--muted); font-size: 14px;
+  }
+  .spinner.active { display: block; }
+  .spin-icon { font-size: 36px; display: block; margin-bottom: 10px;
+    animation: spin 1.2s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<header class="nav">
+  <span class="nav-title">🍄 PilzApp</span>
+  <button class="nav-icon" onclick="openInfo()" title="Info">ℹ️</button>
+</header>
+
+<!-- SCREENS -->
+
+<!-- ARCHIV -->
+<div id="screen-archiv" class="screen active">
+  <p class="section-head">Zuletzt gefunden</p>
+
+  <div id="fund-liste">
+    <!-- Demo-Einträge -->
+    <div class="fund-card" onclick="openFund('demo1')">
+      <div class="fund-thumb">🍄</div>
+      <div class="fund-info">
+        <div class="fund-name">Unbestimmter Fund</div>
+        <div class="fund-meta">📍 Bergisch Gladbach · 28. Jun 2026</div>
+        <div class="fund-meta">🌲 Buche, Eiche · 280m</div>
+        <div class="fund-status">
+          <span class="status-pill pill-open">⏳ Sporenabdruck läuft</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="fund-card" onclick="openFund('demo2')">
+      <div class="fund-thumb">🟤</div>
+      <div class="fund-info">
+        <div class="fund-name">Maronenröhrling</div>
+        <div class="fund-meta">📍 Rösrath · 15. Jun 2026</div>
+        <div class="fund-meta">🌲 Fichte · 340m</div>
+        <div class="fund-status">
+          <span class="risiko-dot dot-green"></span>
+          <span class="status-pill pill-done">✓ Bestimmt · 91%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="fund-card" onclick="openFund('demo3')">
+      <div class="fund-thumb">⚪</div>
+      <div class="fund-info">
+        <div class="fund-name">Achtung: Amanita-Verdacht</div>
+        <div class="fund-meta">📍 Königsforst · 12. Jun 2026</div>
+        <div class="fund-meta">🌲 Eiche · 125m</div>
+        <div class="fund-status">
+          <span class="risiko-dot dot-red"></span>
+          <span class="status-pill pill-danger">⚠️ Hochrisiko</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="leer-hinweis" style="display:none">
+    <div class="empty">
+      <div class="empty-icon">🌿</div>
+      <h3>Noch kein Fund</h3>
+      <p>Tippe auf das + um deinen ersten Pilz zu fotografieren und zu bestimmen.</p>
+    </div>
+  </div>
+
+  <p class="section-head" style="margin-top:24px">Saison jetzt</p>
+  <div class="card">
+    <div class="card-title">Juli · Bergisches Land</div>
+    <div class="card-sub" style="margin-top:6px; line-height:1.7">
+      🟤 Maronenröhrling · Pfifferling<br>
+      🟡 Eierschwamm · Sommersteinpilz<br>
+      ⚠️ Fliegenpilz · Pantherpilz häufig
+    </div>
+  </div>
+</div>
+
+<!-- KAMERA / NEUER FUND -->
+<div id="screen-kamera" class="screen">
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span id="step-label">Schritt 1 von 5</span>
+      <span id="step-name">Hut von oben</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill" style="width:20%"></div>
+    </div>
+  </div>
+
+  <!-- FOTO SCHRITTE -->
+  <div id="foto-step-1" class="foto-step active">
+    <div class="foto-guide">
+      <div class="foto-preview" id="preview-1">
+        <div class="big-icon">🔵</div>
+        <span>Foto aufnehmen</span>
+      </div>
+      <div class="foto-caption">
+        <h3>Hut von oben</h3>
+        <p>Fotografiere den Pilz von direkt oben. Möglichst gleichmäßige Beleuchtung, kein harter Schatten.</p>
+        <div class="warum"><b>Warum:</b> Farbe, Form und Randstruktur des Huts ermöglichen die erste Gattungseinschätzung — z.B. ob es sich um einen Röhrling oder Lamellenpilz handelt.</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="triggerCamera(1)">📷 Foto aufnehmen</button>
+    <button class="btn btn-ghost" onclick="skipStep()">Diesen Schritt überspringen</button>
+  </div>
+
+  <div id="foto-step-2" class="foto-step">
+    <div class="foto-guide">
+      <div class="foto-preview" id="preview-2">
+        <div class="big-icon">🔲</div>
+        <span>Foto aufnehmen</span>
+      </div>
+      <div class="foto-caption">
+        <h3>Unterseite — Lamellen oder Röhren?</h3>
+        <p>Drehe den Pilz um und fotografiere die Unterseite des Huts aus 20–30 cm Entfernung.</p>
+        <div class="warum"><b>Warum:</b> Lamellen oder Röhren, deren Farbe und Dichte ist das kritischste Unterscheidungsmerkmal — besonders für den Amanita-Trigger (weiße freie Lamellen = Warnsignal).</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="triggerCamera(2)">📷 Foto aufnehmen</button>
+    <button class="btn btn-ghost" onclick="skipStep()">Diesen Schritt überspringen</button>
+  </div>
+
+  <div id="foto-step-3" class="foto-step">
+    <div class="foto-guide">
+      <div class="foto-preview" id="preview-3">
+        <div class="big-icon">📏</div>
+        <span>Foto aufnehmen</span>
+      </div>
+      <div class="foto-caption">
+        <h3>Stiel mit Basis</h3>
+        <p>Grabe den Pilz vorsichtig aus dem Boden — die Basis muss vollständig sichtbar sein. Dann fotografieren.</p>
+        <div class="warum"><b>Warum:</b> Ring am Stiel, Knolle oder Volva (Scheide) an der Basis sind die wichtigsten Erkennungsmerkmale für tödliche Amanita-Arten. Viele Sammler schneiden den Stiel zu hoch ab und übersehen dies!</div>
+      </div>
+    </div>
+    <div class="warn-banner">⚠️ Stiel immer bis zur Basis freilegen — nie nur abschneiden!</div>
+    <button class="btn btn-primary" onclick="triggerCamera(3)">📷 Foto aufnehmen</button>
+    <button class="btn btn-ghost" onclick="skipStep()">Diesen Schritt überspringen</button>
+  </div>
+
+  <div id="foto-step-4" class="foto-step">
+    <div class="foto-guide">
+      <div class="foto-preview" id="preview-4">
+        <div class="big-icon">✂️</div>
+        <span>Foto aufnehmen</span>
+      </div>
+      <div class="foto-caption">
+        <h3>Querschnitt</h3>
+        <p>Schneide den Pilz längs durch und fotografiere sofort die Schnittfläche.</p>
+        <div class="warum"><b>Warum:</b> Verfärbt sich das Fleisch? Blau = Röhrling (oft giftig). Gelb = Gallenröhrling (bitter, nicht essbar). Weiß und unveränderlich = Amanita-typisch. Sofort fotografieren — manche Verfärbungen treten nur für Sekunden auf.</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="triggerCamera(4)">📷 Foto aufnehmen</button>
+    <button class="btn btn-ghost" onclick="skipStep()">Diesen Schritt überspringen</button>
+  </div>
+
+  <div id="foto-step-5" class="foto-step">
+    <div class="foto-guide">
+      <div class="foto-preview" id="preview-5">
+        <div class="big-icon">🌲</div>
+        <span>Foto aufnehmen</span>
+      </div>
+      <div class="foto-caption">
+        <h3>Umgebung</h3>
+        <p>Fotografiere die direkte Umgebung: sichtbare Bäume, Boden, Moos, Totholz. Einen Schritt zurücktreten.</p>
+        <div class="warum"><b>Warum:</b> Die KI erkennt automatisch ob du im Wald, auf einer Wiese oder an Totholz bist — und entscheidet dann welche Zusatzfotos sinnvoll sind. Kein manuelles Eintippen nötig.</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="triggerCamera(5)">📷 Foto aufnehmen</button>
+    <button class="btn btn-ghost" onclick="skipStep()">Diesen Schritt überspringen</button>
+  </div>
+
+  <!-- ADAPTIVER SCHRITT 6 — wird per JS befüllt -->
+  <div id="foto-step-6" class="foto-step">
+    <div class="info-banner" id="habitat-info">🌲 Habitat erkannt — Zusatzfoto wird vorbereitet…</div>
+    <div class="foto-guide">
+      <div class="foto-preview" id="preview-6">
+        <div class="big-icon" id="step6-icon">🌿</div>
+        <span>Foto aufnehmen</span>
+      </div>
+      <div class="foto-caption">
+        <h3 id="step6-title">Zusatzfoto</h3>
+        <p id="step6-desc">Wird nach Umgebungsanalyse befüllt.</p>
+        <div class="warum" id="step6-warum"><b>Warum:</b> ...</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="triggerCamera(6)">📷 Foto aufnehmen</button>
+    <button class="btn btn-ghost" onclick="skipStep()">Diesen Schritt überspringen</button>
+  </div>
+
+  <!-- ANALYSE -->
+  <div id="foto-step-analyse" class="foto-step">
+    <div class="spinner active" id="analyse-spinner">
+      <span class="spin-icon">🔄</span>
+      Claude analysiert alle Fotos…<br>
+      <span style="font-size:12px; margin-top:4px; display:block">Kontext, Wetter und Sporenfarbe werden einbezogen</span>
+    </div>
+    <div id="analyse-result" style="display:none">
+      <!-- Ergebnis kommt per JS -->
+    </div>
+  </div>
+
+</div>
+
+<!-- LERNEN -->
+<div id="screen-lernen" class="screen">
+  <p class="section-head">Lernkarten</p>
+  <div class="card" style="text-align:center; padding: 32px;">
+    <div style="font-size:48px; margin-bottom:12px">🧠</div>
+    <div class="card-title">Lernkarten coming soon</div>
+    <div class="card-sub" style="margin-top:6px">Spaced-repetition Training für Pilzmerkmale — kommt in v0.2</div>
+  </div>
+
+  <p class="section-head">Wichtige Merkmale</p>
+  <div class="card">
+    <div class="card-title">🔴 Amanita-Trigger — nie übersehen</div>
+    <div class="card-sub" style="line-height:1.8; margin-top:8px">
+      • Weiße freie Lamellen<br>
+      • Ring am Stiel<br>
+      • Knolle oder Volva an der Basis<br>
+      • Weißes Sporenpulver<br>
+      <span style="color:var(--danger); font-weight:600; margin-top:6px; display:block">→ Ein Merkmal reicht für Hochrisiko-Modus</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🟤 Sporenpulverfarben</div>
+    <div class="card-sub" style="line-height:1.8; margin-top:8px">
+      ⬜ Weiß → Amanita (tödlich möglich!)<br>
+      🟫 Dunkelbraun → Champignon ✓<br>
+      🟡 Ockergelb → Cortinarius (giftig!)<br>
+      🩷 Rosa → Rötlinge<br>
+      ⬛ Schwarz → Tintlinge
+    </div>
+  </div>
+</div>
+
+<!-- TABBAR -->
+<nav class="tabbar">
+  <button class="tab active" id="tab-archiv" onclick="showScreen('archiv')">
+    <span class="tab-icon">📋</span>
+    <span>Funde</span>
+  </button>
+  <button class="tab" id="tab-kamera" onclick="startNeuerFund()">
+    <span class="tab-icon">📷</span>
+    <span>Neuer Fund</span>
+  </button>
+  <button class="tab" id="tab-lernen" onclick="showScreen('lernen')">
+    <span class="tab-icon">🧠</span>
+    <span>Lernen</span>
+  </button>
+</nav>
+
+<!-- HIDDEN FILE INPUT -->
+<input type="file" id="file-input" accept="image/*" capture="environment">
+
+<!-- INFO MODAL -->
+<div class="modal-overlay" id="modal-info">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>⚠️ Wichtiger Hinweis</h2>
+    <p>PilzApp ist ein Lern- und Bestimmungswerkzeug. Die KI-Analyse ersetzt <strong>niemals</strong> die Prüfung durch einen erfahrenen Mykologen oder eine Pilzkontrollstelle.</p>
+    <p>Bei Unsicherheit: <strong>nicht essen.</strong> Bei Verdacht auf Vergiftung sofort Notruf 112 oder Giftnotruf <strong>030 19240</strong>.</p>
+    <button class="btn btn-primary" onclick="closeModal('modal-info')">Verstanden</button>
+  </div>
+</div>
+
+<!-- SPORENABDRUCK MODAL -->
+<div class="modal-overlay" id="modal-sporen">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>🔬 Sporenabdruck anlegen</h2>
+    <p>Dieser Schritt ist für deine Risikoklasse erforderlich und kann nicht übersprungen werden.</p>
+    <ol style="font-size:14px; line-height:2; padding-left:20px; color:var(--muted);">
+      <li>Hut mit Lamellen nach unten auf <strong>halb-weißes / halb-schwarzes</strong> Papier legen</li>
+      <li>Mit einer Schüssel abdecken</li>
+      <li><strong>3–12 Stunden warten</strong> (am besten über Nacht)</li>
+      <li>Foto des Abdrucks hier hochladen</li>
+    </ol>
+    <div class="warn-banner" style="margin-top:14px">Weiße Sporen auf schwarzem Papier = sofortiger Hochrisiko-Alarm</div>
+    <button class="btn btn-primary" style="margin-top:8px" onclick="closeModal('modal-sporen')">Timer starten — erinnere mich in 8h</button>
+    <button class="btn btn-secondary" onclick="closeModal('modal-sporen')">Schnelltest: Ausklopfen</button>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://ormpszktwwiahjooukjk.supabase.co';
+const SUPABASE_KEY = ''; // hier deinen anon key eintragen
+
+let currentStep = 1;
+let totalSteps  = 5;
+let photos      = {};
+let habitat     = null;
+let currentFotoStep = null;
+
+const FOTO_STEPS = {
+  1: { title:'Hut von oben',       icon:'🔵', total: 5 },
+  2: { title:'Unterseite',         icon:'🔲', total: 5 },
+  3: { title:'Stiel + Basis',      icon:'📏', total: 5 },
+  4: { title:'Querschnitt',        icon:'✂️', total: 5 },
+  5: { title:'Umgebung',           icon:'🌲', total: 5 },
+  6: { title:'Zusatzfoto',         icon:'🌿', total: 6 },
+};
+
+const HABITAT_CONFIG = {
+  wald: {
+    info:  '🌲 Wald erkannt — Begleitbaum wird abgefragt',
+    icon:  '🍂',
+    title: 'Begleitbaum fotografieren',
+    desc:  'Fotografiere einen Baum in der Nähe des Pilzes — am besten ein Blatt, Früchte oder die Rinde.',
+    warum: '<b>Warum:</b> Viele Pilze leben in Symbiose mit bestimmten Bäumen (Mykorrhiza). Der Steinpilz wächst fast immer bei Fichte oder Kiefer. PlantNet bestimmt die Baumart automatisch.'
+  },
+  wiese: {
+    info:  '🌾 Wiese erkannt — kein Baum-Foto nötig',
+    icon:  '🌱',
+    title: 'Grasnarbe oder Substrat',
+    desc:  'Fotografiere den Boden direkt rund um den Pilz — Grasnarbe, Erde, eventuell Dung sichtbar?',
+    warum: '<b>Warum:</b> Wiesenpilze haben andere Artpartner als Waldpilze. Champignons wachsen oft auf gedüngtem Boden — das schränkt die möglichen Arten stark ein.'
+  },
+  totholz: {
+    info:  '🪵 Totholz erkannt — Substrat-Foto wird abgefragt',
+    icon:  '🪵',
+    title: 'Substrat-Holz fotografieren',
+    desc:  'Fotografiere das Holz auf dem der Pilz wächst — Rinde, Struktur, Farbe des Holzes.',
+    warum: '<b>Warum:</b> Holzpilze sind stark substrat-spezifisch. Ob Laub- oder Nadelholz, lebendig oder morsch — das schränkt die Artliste massiv ein.'
+  }
+};
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+function startNeuerFund() {
+  currentStep = 1;
+  photos      = {};
+  habitat     = null;
+  updateProgress(1, 5);
+  showFotoStep(1);
+  showScreen('kamera');
+  document.getElementById('tab-kamera').classList.add('active');
+}
+
+function showFotoStep(n) {
+  document.querySelectorAll('.foto-step').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('foto-step-' + n) || document.getElementById('foto-step-analyse');
+  if (el) el.classList.add('active');
+  currentFotoStep = n;
+}
+
+function updateProgress(step, total) {
+  const pct  = Math.round((step / total) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('step-label').textContent    = 'Schritt ' + step + ' von ' + total;
+  const names = ['','Hut von oben','Unterseite','Stiel + Basis','Querschnitt','Umgebung','Zusatzfoto'];
+  document.getElementById('step-name').textContent = names[step] || 'Analyse';
+}
+
+function triggerCamera(step) {
+  const input = document.getElementById('file-input');
+  input.onchange = (e) => handlePhoto(e, step);
+  input.click();
+}
+
+function handlePhoto(e, step) {
+  const file = e.target.files[0];
+  if (!file) return;
+  photos[step] = file;
+  const url = URL.createObjectURL(file);
+  const preview = document.getElementById('preview-' + step);
+  if (preview) {
+    preview.innerHTML = '<img src="' + url + '" style="width:100%;height:100%;object-fit:cover">';
+    preview.classList.add('has-photo');
+  }
+  setTimeout(() => advanceStep(step), 400);
+}
+
+function advanceStep(fromStep) {
+  if (fromStep === 5) {
+    detectHabitat();
+  } else if (fromStep === 6) {
+    startAnalyse();
+  } else {
+    const next = fromStep + 1;
+    updateProgress(next, totalSteps);
+    showFotoStep(next);
+  }
+}
+
+function skipStep() {
+  advanceStep(currentFotoStep);
+}
+
+function detectHabitat() {
+  // Habitat-Erkennung: wenn Foto 5 vorhanden → Claude Vision
+  // Hier Demo-Logik, wird später durch echten API-Call ersetzt
+  showFotoStep(6);
+  updateProgress(6, 6);
+  totalSteps = 6;
+
+  // Simuliere Habitat-Erkennung (Demo)
+  const habitate = ['wald', 'wiese', 'totholz'];
+  const erkannt  = habitate[Math.floor(Math.random() * habitate.length)];
+  setHabitat(erkannt);
+}
+
+function setHabitat(h) {
+  habitat = h;
+  const cfg = HABITAT_CONFIG[h];
+  document.getElementById('habitat-info').textContent   = cfg.info;
+  document.getElementById('step6-icon').textContent     = cfg.icon;
+  document.getElementById('step6-title').textContent    = cfg.title;
+  document.getElementById('step6-desc').textContent     = cfg.desc;
+  document.getElementById('step6-warum').innerHTML      = cfg.warum;
+}
+
+function startAnalyse() {
+  showFotoStep('analyse');
+  document.getElementById('analyse-spinner').classList.add('active');
+  document.getElementById('analyse-result').style.display = 'none';
+  updateProgress(6, 6);
+  document.getElementById('step-label').textContent = 'Analyse läuft…';
+  document.getElementById('step-name').textContent  = '';
+
+  // API Call kommt hier — Demo-Timeout für jetzt
+  setTimeout(() => showDemoResult(), 3000);
+}
+
+function showDemoResult() {
+  document.getElementById('analyse-spinner').classList.remove('active');
+  const result = document.getElementById('analyse-result');
+
+  // Demo-Ergebnis Champignon / Bahn B
+  result.innerHTML = `
+    <div class="info-banner">✓ Analyse abgeschlossen — Bahn B (Sporenabdruck empfohlen)</div>
+    <div class="result-card">
+      <div class="result-header">
+        <div class="result-name">Wiesenchampignon</div>
+        <div class="result-latin">Agaricus campestris</div>
+        <div class="result-prob">78%</div>
+      </div>
+      <div class="result-body">
+        <div class="result-row"><span class="result-icon">✓</span><span>Lamellen rosé → dunkelbraun bei Reife</span></div>
+        <div class="result-row"><span class="result-icon">✓</span><span>Ring vorhanden, kein Volva erkannt</span></div>
+        <div class="result-row"><span class="result-icon">✓</span><span>Habitat: Wiese · Jul 2026 · passt zur Saison</span></div>
+        <div class="result-row"><span class="result-icon">⚠️</span><span>Sporenpulverfarbe noch nicht geprüft</span></div>
+        <div class="doppelgaenger">
+          <h4>⚠️ Gefährlichster Verwechslungspartner</h4>
+          <p><strong>Knollenblätterpilz (Amanita phalloides)</strong><br>
+          Unterschied: weiße Sporen · freie weiße Lamellen · Volva an der Basis<br>
+          → Sporenabdruck ist hier Pflicht.</p>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('modal-sporen')">🔬 Sporenabdruck anlegen</button>
+    <button class="btn btn-secondary" style="margin-top:10px" onclick="showScreen('archiv')">Fund speichern</button>
+    <div class="warn-banner" style="margin-top:14px">Diese App ersetzt keine Prüfung durch einen Experten. Bei Unsicherheit: nicht essen.</div>
+  `;
+  result.style.display = 'block';
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openInfo()    { openModal('modal-info'); }
+function openFund(id)  { /* Fund-Detail kommt in v0.2 */ alert('Fund-Detail kommt in v0.2'); }
+
+// Erster Start: Info anzeigen
+window.addEventListener('load', () => {
+  if (!localStorage.getItem('pilzapp-info-seen')) {
+    openModal('modal-info');
+    localStorage.setItem('pilzapp-info-seen', '1');
+  }
+});
+</script>
+</body>
+</html>
